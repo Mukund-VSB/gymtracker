@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#007bff">
+    <meta name="description" content="Offline-first fitness tracking app">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23007bff' width='192' height='192'/><text x='50%' y='50%' font-size='80' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='central'>💪</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23007bff' width='192' height='192'/><text x='50%' y='50%' font-size='80' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='central'>💪</text></svg>">
+    <title>GymTracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        nav button {
+            padding: 10px 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        nav button:hover {
+            background: #0056b3;
+        }
+
+        nav button.active {
+            background: #28a745;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .weekday-tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .weekday-tab {
+            padding: 10px 15px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .weekday-tab.active {
+            color: #007bff;
+            border-bottom-color: #007bff;
+        }
+
+        .weekday-tab:hover {
+            color: #007bff;
+        }
+
+        .workout-list, .log-list {
+            list-style: none;
+        }
+
+        .workout-item, .log-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .workout-item input, .log-item input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .workout-item input[type="text"], .log-item input[type="text"] {
+            flex: 2;
+        }
+
+        .log-item input[type="checkbox"] {
+            flex: 0;
+            width: 18px;
+            height: 18px;
+            margin-top: 2px;
+            cursor: pointer;
+        }
+
+        .delete-btn {
+            padding: 8px 12px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        .add-btn {
+            padding: 10px 20px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .add-btn:hover {
+            background: #218838;
+        }
+
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            margin: 20px 0;
+        }
+
+        .calendar-header {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .calendar-day-header {
+            text-align: center;
+            font-weight: bold;
+            padding: 10px;
+            color: #666;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-height: 80px;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .calendar-day:hover {
+            background: #e9ecef;
+        }
+
+        .calendar-day.other-month {
+            color: #ccc;
+        }
+
+        .calendar-day.today {
+            background: #007bff;
+            color: white;
+            font-weight: bold;
+        }
+
+        .calendar-day.has-log {
+            border: 2px solid #28a745;
+        }
+
+        .calendar-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .calendar-nav button {
+            padding: 8px 16px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .calendar-nav button:hover {
+            background: #0056b3;
+        }
+
+        .calendar-month {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .modal-content h3 {
+            margin-bottom: 20px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .modal-buttons button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .modal-buttons .confirm {
+            background: #dc3545;
+            color: white;
+        }
+
+        .modal-buttons .confirm:hover {
+            background: #c82333;
+        }
+
+        .modal-buttons .cancel {
+            background: #e9ecef;
+            color: #333;
+        }
+
+        .modal-buttons .cancel:hover {
+            background: #dee2e6;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+        }
+
+        .back-btn {
+            padding: 8px 16px;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+
+        .back-btn:hover {
+            background: #5a6268;
+        }
+
+        .date-header {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .clock {
+            font-size: 32px;
+            font-weight: bold;
+            color: #007bff;
+        }
+
+        .date-info {
+            font-size: 16px;
+            color: #666;
+            margin-top: 10px;
+        }
+
+        .notes-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .add-exercise-btn {
+            padding: 6px 12px;
+            background: #17a2b8;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .add-exercise-btn:hover {
+            background: #138496;
+        }
+
+        .day-number {
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .day-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            width: 100%;
+        }
+
+        .daily-log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .log-date {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .log-date-main {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .log-date-weekday {
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <button class="nav-btn active" data-screen="home">Home</button>
+            <button class="nav-btn" data-screen="workouts">Workouts</button>
+            <button class="nav-btn" data-screen="calendar">Calendar</button>
+        </nav>
+
+        <!-- HOME SCREEN -->
+        <div class="screen active" id="home">
+            <div class="card">
+                <div style="margin-bottom: 20px;">
+                    <div class="clock" id="clock">00:00:00</div>
+                    <div class="date-info" id="dateInfo"></div>
+                </div>
+            </div>
+
+            <div class="stat-grid" id="statsGrid">
+                <div class="stat-box">
+                    <div class="stat-value" id="totalExercises">0</div>
+                    <div class="stat-label">Total Exercises</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="completedExercises">0</div>
+                    <div class="stat-label">Completed</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="completionPercentage">0%</div>
+                    <div class="stat-label">Completion Rate</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="totalDays">0</div>
+                    <div class="stat-label">Workout Days</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="mostActiveDay">-</div>
+                    <div class="stat-label">Most Active Day</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="notes-title">Notes</div>
+                <textarea id="notesInput" placeholder="Write your notes here..."></textarea>
+            </div>
+
+            <div class="card" id="weeklyActivityCard">
+                <h3>Weekly Activity</h3>
+                <div id="weeklyActivityList"></div>
+            </div>
+        </div>
+
+        <!-- WORKOUTS SCREEN -->
+        <div class="screen" id="workouts">
+            <div class="card">
+                <div class="weekday-tabs" id="weekdayTabs">
+                    <button class="weekday-tab active" data-day="Sunday">Sunday</button>
+                    <button class="weekday-tab" data-day="Monday">Monday</button>
+                    <button class="weekday-tab" data-day="Tuesday">Tuesday</button>
+                    <button class="weekday-tab" data-day="Wednesday">Wednesday</button>
+                    <button class="weekday-tab" data-day="Thursday">Thursday</button>
+                    <button class="weekday-tab" data-day="Friday">Friday</button>
+                    <button class="weekday-tab" data-day="Saturday">Saturday</button>
+                </div>
+
+                <button class="add-btn" id="addWorkoutBtn">+ Add Workout</button>
+                <ul class="workout-list" id="workoutList"></ul>
+            </div>
+        </div>
+
+        <!-- CALENDAR SCREEN -->
+        <div class="screen" id="calendar">
+            <div class="card">
+                <div class="calendar-nav">
+                    <button id="prevMonth">&lt; Previous</button>
+                    <div class="calendar-month" id="calendarMonth"></div>
+                    <button id="nextMonth">Next &gt;</button>
+                </div>
+
+                <div class="calendar-header">
+                    <div class="calendar-day-header">Sun</div>
+                    <div class="calendar-day-header">Mon</div>
+                    <div class="calendar-day-header">Tue</div>
+                    <div class="calendar-day-header">Wed</div>
+                    <div class="calendar-day-header">Thu</div>
+                    <div class="calendar-day-header">Fri</div>
+                    <div class="calendar-day-header">Sat</div>
+                </div>
+
+                <div class="calendar" id="calendarGrid"></div>
+            </div>
+        </div>
+
+        <!-- DAILY LOG SCREEN -->
+        <div class="screen" id="dailyLog">
+            <div class="card">
+                <button class="back-btn" id="backBtn">← Back</button>
+                <div class="daily-log-header">
+                    <div class="log-date">
+                        <div class="log-date-main" id="logDateMain"></div>
+                        <div class="log-date-weekday" id="logDateWeekday"></div>
+                    </div>
+                </div>
+
+                <button class="add-btn" id="addExerciseBtn">+ Add Exercise</button>
+                <ul class="log-list" id="logList"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIRMATION MODAL -->
+    <div class="modal" id="confirmModal">
+        <div class="modal-content">
+            <h3 id="confirmMessage"></h3>
+            <div class="modal-buttons">
+                <button class="confirm" id="confirmBtn">Delete</button>
+                <button class="cancel" id="cancelBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== STORAGE WRAPPER ====================
+        const Storage = {
+            get(key) {
+                try {
+                    const value = localStorage.getItem(key);
+                    return value ? JSON.parse(value) : null;
+                } catch (e) {
+                    return null;
+                }
+            },
+            set(key, value) {
+                try {
+                    localStorage.setItem(key, JSON.stringify(value));
+                } catch (e) {
+                    console.error('Storage error:', e);
+                }
+            }
+        };
+
+        // ==================== STATE ====================
+        let state = {
+            currentScreen: 'home',
+            currentWeekday: 'Sunday',
+            currentDate: null,
+            workouts: Storage.get('workouts') || {
+                Sunday: [],
+                Monday: [],
+                Tuesday: [],
+                Wednesday: [],
+                Thursday: [],
+                Friday: [],
+                Saturday: []
+            },
+            dailyLogs: Storage.get('dailyLogs') || {},
+            notes: Storage.get('notes') || '',
+            calendarDate: new Date(),
+            confirmCallback: null
+        };
+
+        const weekdayIndex = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
+        const weekdayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        let notesTimeout = null;
+
+        // ==================== DATE UTILITIES ====================
+        function getLocalDateString(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function parseLocalDateString(dateStr) {
+            const [year, month, day] = dateStr.split('-').map(Number);
+            const date = new Date(year, month - 1, day);
+            return date;
+        }
+
+        // ==================== INITIALIZATION ====================
+        function init() {
+            renderHome();
+            startClock();
+            setupEventListeners();
+            updateStats();
+        }
+
+        function setupEventListeners() {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    switchScreen(e.target.dataset.screen);
+                });
+            });
+
+            document.getElementById('addWorkoutBtn').addEventListener('click', addWorkout);
+            document.getElementById('addExerciseBtn').addEventListener('click', addExercise);
+
+            document.querySelectorAll('.weekday-tab').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    switchWeekday(e.target.dataset.day);
+                });
+            });
+
+            document.getElementById('prevMonth').addEventListener('click', () => {
+                state.calendarDate.setMonth(state.calendarDate.getMonth() - 1);
+                renderCalendar();
+            });
+
+            document.getElementById('nextMonth').addEventListener('click', () => {
+                state.calendarDate.setMonth(state.calendarDate.getMonth() + 1);
+                renderCalendar();
+            });
+
+            document.getElementById('notesInput').addEventListener('input', (e) => {
+                clearTimeout(notesTimeout);
+                notesTimeout = setTimeout(() => {
+                    state.notes = e.target.value;
+                    Storage.set('notes', state.notes);
+                }, 300);
+            });
+
+            document.getElementById('backBtn').addEventListener('click', () => {
+                switchScreen('calendar');
+            });
+
+            document.getElementById('confirmBtn').addEventListener('click', () => {
+                if (state.confirmCallback) {
+                    state.confirmCallback();
+                }
+                closeModal();
+            });
+
+            document.getElementById('cancelBtn').addEventListener('click', closeModal);
+        }
+
+        // ==================== SCREEN MANAGEMENT ====================
+        function switchScreen(screenName) {
+            state.currentScreen = screenName;
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenName).classList.add('active');
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`[data-screen="${screenName}"]`).classList.add('active');
+
+            if (screenName === 'workouts') {
+                renderWorkouts();
+            } else if (screenName === 'calendar') {
+                renderCalendar();
+            }
+        }
+
+        // ==================== HOME SCREEN ====================
+        function renderHome() {
+            document.getElementById('notesInput').value = state.notes;
+            updateStats();
+        }
+
+        function startClock() {
+            function updateClock() {
+                const now = new Date();
+                const time = now.toLocaleTimeString('en-US', { hour12: false });
+                const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                document.getElementById('clock').textContent = time;
+                document.getElementById('dateInfo').textContent = dateStr;
+            }
+            updateClock();
+            setInterval(updateClock, 1000);
+        }
+
+        function updateStats() {
+            let totalExercises = 0;
+            let completedExercises = 0;
+            const weeklyActivity = { Sunday: 0, Monday: 0, Tuesday: 0, Wednesday: 0, Thursday: 0, Friday: 0, Saturday: 0 };
+            let totalDays = 0;
+
+            Object.entries(state.dailyLogs).forEach(([date, exercises]) => {
+                if (exercises && exercises.length > 0) {
+                    totalDays++;
+                    const dateObj = parseLocalDateString(date);
+                    const weekday = weekdayNames[dateObj.getDay()];
+                    exercises.forEach(ex => {
+                        if (ex.name) {
+                            totalExercises++;
+                            if (ex.checked) completedExercises++;
+                            weeklyActivity[weekday]++;
+                        }
+                    });
+                }
+            });
+
+            const completionPercentage = totalExercises > 0 ? Math.round((completedExercises / totalExercises) * 100) : 0;
+
+            const mostActiveDayEntry = Object.entries(weeklyActivity).reduce((max, [day, count]) => 
+                count > max[1] ? [day, count] : max, ['None', 0]);
+            const mostActiveDay = mostActiveDayEntry[1] > 0 ? mostActiveDayEntry[0] : '-';
+
+            document.getElementById('totalExercises').textContent = totalExercises;
+            document.getElementById('completedExercises').textContent = completedExercises;
+            document.getElementById('completionPercentage').textContent = completionPercentage + '%';
+            document.getElementById('totalDays').textContent = totalDays;
+            document.getElementById('mostActiveDay').textContent = mostActiveDay;
+
+            const weeklyActivityHtml = Object.entries(weeklyActivity)
+                .map(([day, count]) => `<div style="padding: 8px; background: #f8f9fa; border-radius: 4px; margin-bottom: 8px;"><strong>${day}:</strong> ${count}</div>`)
+                .join('');
+            document.getElementById('weeklyActivityList').innerHTML = weeklyActivityHtml;
+        }
+
+        // ==================== WORKOUTS SCREEN ====================
+        function renderWorkouts() {
+            const weekday = state.currentWeekday;
+            const workouts = state.workouts[weekday] || [];
+
+            document.getElementById('workoutList').innerHTML = workouts
+                .map((w, idx) => `
+                    <li class="workout-item">
+                        <input type="text" value="${w.name}" placeholder="Exercise name" data-idx="${idx}" data-field="name">
+                        <input type="text" value="${w.details || ''}" placeholder="Details (sets/reps)" data-idx="${idx}" data-field="details">
+                        <button class="delete-btn" data-idx="${idx}">Delete</button>
+                    </li>
+                `)
+                .join('');
+
+            document.querySelectorAll('#workoutList input').forEach(input => {
+                input.addEventListener('change', (e) => {
+                    const idx = parseInt(e.target.dataset.idx);
+                    const field = e.target.dataset.field;
+                    state.workouts[weekday][idx][field] = e.target.value;
+                    saveWorkouts();
+                });
+            });
+
+            document.querySelectorAll('#workoutList .delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = parseInt(e.target.dataset.idx);
+                    showConfirmation('Are you sure you want to delete this workout?', () => {
+                        state.workouts[weekday].splice(idx, 1);
+                        saveWorkouts();
+                        renderWorkouts();
+                    });
+                });
+            });
+        }
+
+        function addWorkout() {
+            const weekday = state.currentWeekday;
+            state.workouts[weekday].push({ name: '', details: '' });
+            saveWorkouts();
+            renderWorkouts();
+        }
+
+        function switchWeekday(day) {
+            state.currentWeekday = day;
+            document.querySelectorAll('.weekday-tab').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`[data-day="${day}"]`).classList.add('active');
+            renderWorkouts();
+        }
+
+        function saveWorkouts() {
+            Storage.set('workouts', state.workouts);
+        }
+
+        // ==================== CALENDAR SCREEN ====================
+        function renderCalendar() {
+            const year = state.calendarDate.getFullYear();
+            const month = state.calendarDate.getMonth();
+            const today = new Date();
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startDate = new Date(firstDay);
+            startDate.setDate(startDate.getDate() - firstDay.getDay());
+
+            const monthYear = state.calendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            document.getElementById('calendarMonth').textContent = monthYear;
+
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            for (let i = 0; i < 42; i++) {
+                const date = new Date(startDate);
+                date.setDate(date.getDate() + i);
+                const dateStr = getLocalDateString(date);
+                const isCurrentMonth = date.getMonth() === month;
+                const isToday = date.toDateString() === today.toDateString();
+                const hasLog = state.dailyLogs[dateStr] && state.dailyLogs[dateStr].length > 0;
+
+                const dayEl = document.createElement('div');
+                dayEl.className = 'calendar-day';
+                if (!isCurrentMonth) dayEl.classList.add('other-month');
+                if (isToday) dayEl.classList.add('today');
+                if (hasLog) dayEl.classList.add('has-log');
+
+                const dayNum = date.getDate();
+                const weekday = weekdayNames[date.getDay()];
+                
+                dayEl.innerHTML = `
+                    <div class="day-number">${dayNum}</div>
+                    <div class="day-actions">
+                        <button class="add-exercise-btn" data-date="${dateStr}" data-weekday="${weekday}">Add</button>
+                    </div>
+                `;
+
+                dayEl.addEventListener('click', (e) => {
+                    if (!e.target.classList.contains('add-exercise-btn')) {
+                        openDailyLog(dateStr);
+                    }
+                });
+
+                const addBtn = dayEl.querySelector('.add-exercise-btn');
+                addBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openDailyLog(dateStr);
+                });
+
+                grid.appendChild(dayEl);
+            }
+        }
+
+        // ==================== DAILY LOG SCREEN ====================
+        function openDailyLog(dateStr) {
+            state.currentDate = dateStr;
+            const date = parseLocalDateString(dateStr);
+            const weekday = weekdayNames[date.getDay()];
+
+            const dateDisplay = date.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+            document.getElementById('logDateMain').textContent = dateDisplay;
+            document.getElementById('logDateWeekday').textContent = weekday;
+
+            if (!state.dailyLogs[dateStr]) {
+                autoGenerateLog(dateStr, weekday);
+            }
+
+            renderDailyLog();
+            switchScreen('dailyLog');
+        }
+
+        function autoGenerateLog(dateStr, weekday) {
+            const template = state.workouts[weekday] || [];
+            const exercises = template
+                .filter(w => w.name && w.name.trim())
+                .map(w => ({
+                    id: Math.random().toString(36).substr(2, 9),
+                    name: w.name,
+                    checked: false,
+                    sets: '',
+                    reps: ''
+                }));
+            state.dailyLogs[dateStr] = exercises;
+            saveLogs();
+        }
+
+        function renderDailyLog() {
+            const dateStr = state.currentDate;
+            const exercises = state.dailyLogs[dateStr] || [];
+
+            document.getElementById('logList').innerHTML = exercises
+                .map((ex, idx) => `
+                    <li class="log-item">
+                        <input type="checkbox" ${ex.checked ? 'checked' : ''} data-idx="${idx}" data-field="checked">
+                        <input type="text" value="${ex.name}" placeholder="Exercise name" data-idx="${idx}" data-field="name">
+                        <input type="text" value="${ex.sets}" placeholder="Sets" data-idx="${idx}" data-field="sets">
+                        <input type="text" value="${ex.reps}" placeholder="Reps" data-idx="${idx}" data-field="reps">
+                        <button class="delete-btn" data-idx="${idx}">Delete</button>
+                    </li>
+                `)
+                .join('');
+
+            document.querySelectorAll('#logList input').forEach(input => {
+                if (input.type === 'checkbox') {
+                    input.addEventListener('change', (e) => {
+                        const idx = parseInt(e.target.dataset.idx);
+                        state.dailyLogs[dateStr][idx].checked = e.target.checked;
+                        saveLogs();
+                        updateStats();
+                    });
+                } else {
+                    input.addEventListener('change', (e) => {
+                        const idx = parseInt(e.target.dataset.idx);
+                        const field = e.target.dataset.field;
+                        state.dailyLogs[dateStr][idx][field] = e.target.value;
+                        saveLogs();
+                        updateStats();
+                    });
+                }
+            });
+
+            document.querySelectorAll('#logList .delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = parseInt(e.target.dataset.idx);
+                    showConfirmation('Are you sure you want to delete this exercise?', () => {
+                        state.dailyLogs[dateStr].splice(idx, 1);
+                        saveLogs();
+                        renderDailyLog();
+                        updateStats();
+                    });
+                });
+            });
+        }
+
+        function addExercise() {
+            const dateStr = state.currentDate;
+            state.dailyLogs[dateStr].push({
+                id: Math.random().toString(36).substr(2, 9),
+                name: '',
+                checked: false,
+                sets: '',
+                reps: ''
+            });
+            saveLogs();
+            renderDailyLog();
+        }
+
+        function saveLogs() {
+            Storage.set('dailyLogs', state.dailyLogs);
+        }
+
+        // ==================== CONFIRMATION MODAL ====================
+        function showConfirmation(message, callback) {
+            document.getElementById('confirmMessage').textContent = message;
+            state.confirmCallback = callback;
+            document.getElementById('confirmModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('confirmModal').classList.remove('active');
+            state.confirmCallback = null;
+        }
+
+        // ==================== START ====================
+        init();
+
+        // ==================== SERVICE WORKER REGISTRATION ====================
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/service-worker.js').then(reg => {
+                console.log('Service Worker registered:', reg);
+            }).catch(err => {
+                console.log('Service Worker registration failed:', err);
+            });
+        }
+    </script>
+</body>
+</html>
